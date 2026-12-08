@@ -82,7 +82,33 @@ function selectTower(code) {
   render();
 }
 
-function renderOptions(opts) {
+function diagramLabels(o) {
+  return {
+    stand: t('opt.stand', 'Stand'),
+    bed: t('opt.bed', 'Bed'),
+    obsidian: t('diagram.obsidian', 'Obsidian'),
+    bedrock: t('diagram.bedrock', 'Bedrock'),
+    aria: `${t('opt.stand', 'Stand')} ${o.player}, ${t('opt.bed', 'Bed')} ${o.bed}`
+  };
+}
+
+function renderDiagram(o, side, standY) {
+  const geo = window.Diagram && Diagram.towerGeometry(selected);
+  if (!geo) return '';
+  const below = typeof standY === 'number' && standY > Diagram.topY(geo);
+  const note = below
+    ? `<div class="opt-diagram-note">${esc(t('diagram.tower_below', 'Tower top is below you'))}</div>`
+    : '';
+  return `<div class="opt-diagram">${Diagram.svg(side, geo, o, standY, diagramLabels(o))}${note}</div>`;
+}
+
+function standingY(row) {
+  if (typeof row.sort === 'number') return row.sort;
+  const m = /Y(\d+)/.exec(row.label || '');
+  return m ? +m[1] : null;
+}
+
+function renderOptions(opts, side, standY) {
   if (!opts || opts.length === 0) {
     return '<span class="empty-cell">&mdash;</span>';
   }
@@ -94,6 +120,7 @@ function renderOptions(opts) {
         : '';
     const warn = o.anchor ? `<span class="opt-warn">${esc(t('anchor.' + o.anchor, o.anchor))}</span>` : '';
     return `<div class="opt">
+      <div class="opt-text">
       <div class="opt-tags">
         <span class="opt-orient">${esc(t('orient.' + o.orient, o.orient))}</span>
         ${bow}
@@ -107,8 +134,31 @@ function renderOptions(opts) {
         <span class="coord-val coord-val-bed">${esc(o.bed)}</span>
       </div>
       ${warn}
+      </div>
+      ${renderDiagram(o, side, standY)}
     </div>`;
   }).join('<div class="opt-divider"></div>');
+}
+
+function sizeTags() {
+  const geo = window.Diagram && Diagram.towerGeometry(selected);
+  if (!geo) return '';
+  const width = 2 * geo.r + 1;
+  const cage = geo.caged ? `<span class="meta-tag meta-cage">${esc(t('diagram.caged', 'Caged'))}</span>` : '';
+  return `<span class="meta-tag meta-size">${esc(t('diagram.width', 'Width'))}: ${width}&times;${width}</span>${cage}`;
+}
+
+function diagramLegend() {
+  if (!window.Diagram || !Diagram.towerGeometry(selected)) return '';
+  const item = (cls, label) => `<span class="legend-item"><span class="legend-swatch ${cls}"></span>${esc(label)}</span>`;
+  return `<div class="diagram-legend">
+    ${item('sw-obsidian', t('diagram.obsidian', 'Obsidian'))}
+    ${item('sw-bedrock', t('diagram.bedrock', 'Bedrock'))}
+    ${item('sw-stand', t('opt.stand', 'Stand'))}
+    ${item('sw-stand-alt', t('diagram.stand_alt', 'Alt stand'))}
+    ${item('sw-bed', t('opt.bed', 'Bed'))}
+    <span class="legend-note">${esc(t('diagram.rotated', 'Top-down, rotated so the tower is above your standing spot. Letters on the edges are the real compass directions.'))}</span>
+  </div>`;
 }
 
 function renderGrid() {
@@ -117,7 +167,9 @@ function renderGrid() {
       <span class="tower-name">${esc(selected.name)}</span>
       ${selected.name !== selected.code ? `<span class="tower-alt">(${esc(selected.code)})</span>` : ''}
       ${selected.h ? `<span class="meta-tag meta-height">H: ${esc(selected.h)}</span>` : ''}
+      ${sizeTags()}
     </div>
+    ${diagramLegend()}
   `;
   document.getElementById("tower-header").innerHTML = headerHtml;
 
@@ -141,8 +193,8 @@ function renderGrid() {
   heights.forEach(row => {
     html += `<tr>
       <td class="y-cell">${esc(row.label)}</td>
-      <td class="coord-cell">${renderOptions(row.front)}</td>
-      <td class="coord-cell">${renderOptions(row.back)}</td>
+      <td class="coord-cell">${renderOptions(row.front, 'front', standingY(row))}</td>
+      <td class="coord-cell">${renderOptions(row.back, 'back', standingY(row))}</td>
     </tr>`;
   });
 

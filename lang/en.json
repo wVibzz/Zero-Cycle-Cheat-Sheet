@@ -22,6 +22,14 @@
   "opt.with_bow": "With bow",
   "opt.no_bow": "No bow",
 
+  "diagram.obsidian": "Obsidian",
+  "diagram.bedrock": "Bedrock",
+  "diagram.stand_alt": "Alt stand",
+  "diagram.width": "Width",
+  "diagram.caged": "Caged",
+  "diagram.tower_below": "Tower top is below you",
+  "diagram.rotated": "Top-down, rotated so the tower is above your standing spot. Letters on the edges are the real compass directions.",
+
   "msg.load_failed": "Failed to load tower data",
   "msg.no_data": "No coordinate data available",
 
